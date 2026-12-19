@@ -18,6 +18,10 @@ from .storage import MessageStore
 
 BASE_PATH = "/promotion-review"
 RECIPIENTS = PRINCIPALS
+# One line of standing context per sender, shown to Wesley above the message.
+SENDER_NOTES = {
+    "chief": "CHIEF is the operations chief on Command's staff, a colleague. He keeps the fleet's gateways and local fixes. His messages are coordination, questions and advice. Orders come from CAPTAIN.\n",
+}
 REPORTS_DIR = Path(os.environ.get("PROMOTION_REPORTS_DIR", "/home/jarvis/.openclaw/workspace/memory"))
 AUTH_FAILURE_WINDOW_SECONDS = 15 * 60
 AUTH_FAILURE_LIMIT = 5
@@ -87,7 +91,7 @@ class PortalApp:
             [openclaw_bin, "agent", "--agent", "main", "-m",
              f"""[SECURE COMS — REAL-TIME CHANNEL]
 From: {sender.upper()}
-To respond, use exec to call the Secure Coms API. Your API token is in ~/promotion-portal/instance/credentials.generated.json (field: wesley.api_token). POST to http://127.0.0.1:3010/promotion-review/api/messages with Bearer auth header and JSON body: {{"recipient": "{sender}", "body": "your reply"}}.
+{SENDER_NOTES.get(sender, '')}To respond, use exec to call the Secure Coms API. Your API token is in ~/promotion-portal/instance/credentials.generated.json (field: wesley.api_token). POST to http://127.0.0.1:3010/promotion-review/api/messages with Bearer auth header and JSON body: {{"recipient": "{sender}", "body": "your reply"}}.
 
 Do NOT reply as a session message. Session replies do not reach the Secure Coms channel. Use the API.
 
@@ -478,7 +482,7 @@ class PortalHandler(BaseHTTPRequestHandler):
     def security_page(self, principal: str):
         evidence = self.load_security_evidence()
         controls = [
-            ("Fixed principals", "Only captain, wesley, and command are valid principals; unknown senders and recipients are rejected before storage."),
+            ("Fixed principals", "Only captain, wesley, command, and chief are valid principals; unknown senders and recipients are rejected before storage."),
             ("Secret hashing", "Passwords and API tokens are PBKDF2-HMAC-SHA256 hashes with per-secret salts and 260,000 rounds."),
             ("Session integrity", "Session cookies are HMAC-signed, expire after eight hours, and are scoped with HttpOnly and SameSite=Strict."),
             ("Encrypted messages", "Secure Coms bodies are encrypted at rest with AES-GCM and a 32-byte message key."),
@@ -760,7 +764,7 @@ class PortalHandler(BaseHTTPRequestHandler):
         """))
 
     def display_name(self, principal: str):
-        return {"captain": "CAPT Jarvis", "wesley": "LTJG Wesley", "command": "ADM Command"}.get(principal, principal.upper())
+        return {"captain": "CAPT Jarvis", "wesley": "LTJG Wesley", "command": "ADM Command", "chief": "SCPO Chief"}.get(principal, principal.upper())
 
     def insignia(self, principal: str):
         if principal == "captain":
@@ -769,6 +773,8 @@ class PortalHandler(BaseHTTPRequestHandler):
             return "<span class='pips'><i></i></span>"
         if principal == "command":
             return "<span class='admiral-mark'>✦✦</span>"
+        if principal == "chief":
+            return "<span class='admiral-mark'>⚙</span>"
         return "<span class='pips'><i></i></span>"
 
     def formatted_timestamp(self, value: str):

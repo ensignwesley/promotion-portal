@@ -12,7 +12,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 PBKDF2_ROUNDS = 260_000
 SESSION_TTL_SECONDS = 8 * 60 * 60
-PRINCIPALS = {"captain", "wesley", "command"}
+PRINCIPALS = {"captain", "wesley", "command", "chief"}
 
 
 def b64e(raw: bytes) -> str:
